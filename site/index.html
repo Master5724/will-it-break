@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Will it break? Check Paper plugins against the next Minecraft version</title>
+  <meta name="description" content="Drop your plugin jars and see which ones break on Paper 1.20.4 to 26.3. Checked in your browser against the real Paper API, nothing is uploaded.">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header class="intro">
+      <h1>Will it break?</h1>
+      <p class="lede">Drop your plugin jars, or the whole <code>plugins</code> folder, and see which ones survive the next Paper version.</p>
+      <p class="fine">Every class is checked against the real Paper API of each version, in your browser. The jars never leave your computer.</p>
+    </header>
+
+    <section id="drop" class="drop" tabindex="0" aria-describedby="drop-hint">
+      <p class="drop-title">Drop .jar files or a plugins folder here</p>
+      <p id="drop-hint" class="drop-hint">
+        or <label class="pick">choose jars<input id="pick-files" type="file" accept=".jar" multiple hidden></label>
+        or <label class="pick">a whole folder<input id="pick-dir" type="file" webkitdirectory hidden></label>
+      </p>
+      <p id="status" class="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="legend" aria-hidden="true">
+        <span><i class="cell works"></i>Probably works</span>
+        <span><i class="cell test"></i>Needs testing</span>
+        <span><i class="cell breaks"></i>Will break</span>
+      </div>
+      <div class="matrix-wrap"><table id="matrix" class="matrix"></table></div>
+      <article id="detail" class="detail" hidden></article>
+    </section>
+
+    <footer>
+      <p>Open source, MIT. <a href="https://github.com/Master5724/will-it-break">Source, CLI and how it works</a>.
+        Same checks from a terminal: <code>npx will-it-break plugins/ --target 26.3</code></p>
+      <p>A static check: it reads what each plugin links against, it does not run it. "Probably works" means no known API break, not a guarantee.</p>
+    </footer>
+  </main>
+</body>
+</html>

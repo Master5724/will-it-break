@@ -1,0 +1,52 @@
+{
+  "name": "will-it-break",
+  "version": "0.1.0",
+  "description": "Will your Minecraft plugin break on the next Paper version? Static check of a plugin jar against the real Paper API.",
+  "scripts": {
+    "test": "vitest run",
+    "build": "tsc",
+    "build-index": "tsx scripts/build-index.ts",
+    "acceptance": "tsx scripts/acceptance.ts",
+    "prepublishOnly": "npm test && npm run build",
+    "site": "tsx scripts/build-site.ts"
+  },
+  "author": "Master5724",
+  "license": "MIT",
+  "type": "module",
+  "dependencies": {
+    "fflate": "^0.8.3",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.1"
+  },
+  "bin": {
+    "will-it-break": "dist/cli.js"
+  },
+  "files": [
+    "dist",
+    "indexes"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "homepage": "https://master5724.github.io/will-it-break/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Master5724/will-it-break.git"
+  },
+  "bugs": "https://github.com/Master5724/will-it-break/issues",
+  "keywords": [
+    "minecraft",
+    "paper",
+    "spigot",
+    "bukkit",
+    "plugin",
+    "compatibility",
+    "upgrade"
+  ]
+}
