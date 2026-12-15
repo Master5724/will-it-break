@@ -26,7 +26,7 @@ const HISTORY = [
   { group: 'io.papermc.paper', artifact: 'paper-api', version: '1.19.4-R0.1-SNAPSHOT' },
 ];
 const SERVER_API = /^(?:org\/bukkit|org\/spigotmc|io\/papermc|com\/destroystokyo)\//;
-const TARGETS = ['1.20.4', '1.20.6', '1.21.1', '1.21.4', '1.21.11', '26.1.2', '26.2', '26.3'];
+const TARGETS = ['1.20.4', '1.20.6', '1.21.1', '1.21.4', '1.21.11', '26.1.2', '26.2', '26.3', '26.4'];
 /** API libraries whose symbols plugins link against directly */
 const API_GROUPS = new Set(['net.kyori', 'net.md-5', 'com.mojang']);
 
@@ -38,7 +38,8 @@ const path = (group: string, artifact: string) => `${REPO}/${group.replaceAll('.
 
 async function get(url: string): Promise<Uint8Array> {
   const file = join(CACHE, url.replace(REPO + '/', '').replace(/[^\w.+-]+/g, '_'));
-  if (existsSync(file)) return new Uint8Array(readFileSync(file));
+  // metadata lists new builds, so it is always fetched again
+  if (existsSync(file) && !url.endsWith('maven-metadata.xml')) return new Uint8Array(readFileSync(file));
   const res = await fetch(url);
   if (!res.ok) throw new Error(`${res.status} ${url}`);
   const data = new Uint8Array(await res.arrayBuffer());
@@ -61,15 +62,22 @@ async function jarUrl(group: string, artifact: string, version: string, ext = 'j
   return `${path(group, artifact)}/${version}/${artifact}-${await fileVersion(group, artifact, version)}.${ext}`;
 }
 
-/** The paper-api version that stands for a target: snapshot for 1.x, latest stable build for 26.x. */
-async function paperVersion(target: string): Promise<string> {
-  if (target.startsWith('1.')) return `${target}-R0.1-SNAPSHOT`;
+/**
+ * The paper-api version that stands for a target: snapshot for 1.x, latest stable build for 26.x.
+ * A 26.x with no stable build yet falls back to its newest alpha/beta build, marked as a preview.
+ */
+async function paperVersion(target: string): Promise<{ version: string; preview?: string }> {
+  if (target.startsWith('1.')) return { version: `${target}-R0.1-SNAPSHOT` };
   const meta = await text(`${path('io.papermc.paper', 'paper-api')}/maven-metadata.xml`);
   const builds = [...meta.matchAll(/<version>([^<]+)<\/version>/g)].map(m => m[1]!)
-    .filter(v => v.startsWith(`${target}.build.`) && v.endsWith('-stable'))
+    .filter(v => v.startsWith(`${target}.build.`))
     .sort((a, b) => parseInt(a.split('.build.')[1]!, 10) - parseInt(b.split('.build.')[1]!, 10));
-  if (!builds.length) throw new Error(`no stable paper-api build for ${target}`);
-  return builds.at(-1)!;
+  const stable = builds.filter(v => v.endsWith('-stable'));
+  if (stable.length) return { version: stable.at(-1)! };
+  const pre = builds.filter(v => /-(alpha|beta)$/.test(v));
+  if (!pre.length) throw new Error(`no paper-api build for ${target}`);
+  const v = pre.at(-1)!;
+  return { version: v, preview: `${/-(alpha|beta)$/.exec(v)![1]} build ${parseInt(v.split('.build.')[1]!, 10)}` };
 }
 
 interface Dep { group: string; module: string; version?: { requires?: string; strictly?: string }; attributes?: Record<string, string> }
@@ -121,7 +129,7 @@ function jdkSupertypes(classes: ClassFile[]): Record<string, ApiClass> {
 }
 
 async function build(target: string) {
-  const version = await paperVersion(target);
+  const { version, preview } = await paperVersion(target);
   const parts = [{ group: 'io.papermc.paper', artifact: 'paper-api', version }, ...await apiDeps(version)];
   const classes: ClassFile[] = [];
   const artifacts: string[] = [];
@@ -139,20 +147,20 @@ async function build(target: string) {
   index.javaMajor = paperMajor; // the server's Java is paper-api's, not its libraries'
   const json = JSON.stringify(index);
   writeFileSync(join(OUT, `${target}.json.gz`), gzipSync(strToU8(json), { level: 9 }));
-  console.log(`${target}: ${Object.keys(index.classes).length} classes, Java ${paperMajor - 44}, ${(json.length / 1e6).toFixed(1)} MB json, from ${artifacts.length} jars`);
-  return { target, artifacts, javaMajor: paperMajor, packages: index.packages };
+  console.log(`${target}${preview ? ` (${preview})` : ''}: ${Object.keys(index.classes).length} classes, Java ${paperMajor - 44}, ${(json.length / 1e6).toFixed(1)} MB json, from ${artifacts.length} jars`);
+  return { target, artifacts, javaMajor: paperMajor, preview, packages: index.packages };
 }
 
 mkdirSync(CACHE, { recursive: true });
 mkdirSync(OUT, { recursive: true });
 const wanted = process.argv.slice(2).length ? process.argv.slice(2) : TARGETS;
 const manifestFile = join(OUT, 'manifest.json');
-const previous = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) as { targets: { target: string; artifacts: string[]; javaMajor: number }[]; packages: string[] } : { targets: [], packages: [] };
+const previous = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')) as { targets: { target: string; artifacts: string[]; javaMajor: number; preview?: string }[]; packages: string[] } : { targets: [], packages: [] };
 const results = new Map(previous.targets.map(t => [t.target, t]));
 const packages = new Set(previous.packages);
 for (const t of wanted) {
   const r = await build(t);
-  results.set(t, { target: r.target, artifacts: r.artifacts, javaMajor: r.javaMajor });
+  results.set(t, { target: r.target, artifacts: r.artifacts, javaMajor: r.javaMajor, ...(r.preview ? { preview: r.preview } : {}) });
   for (const p of r.packages) packages.add(p);
 }
 const targets = TARGETS.filter(t => results.has(t)).map(t => results.get(t)!);

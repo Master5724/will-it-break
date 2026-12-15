@@ -5,7 +5,7 @@ in, get an answer per plugin and per version, before you update the server.
 
 - **Web:** https://master5724.github.io/will-it-break/ — drag in your `plugins`
   folder. Runs in your browser; the jars are never uploaded.
-- **CLI:** `npx will-it-break plugins/ --target 26.3`
+- **CLI:** `npx will-it-break plugins/ --target 26.4`
 
 ```
 $ npx will-it-break plugins/ --target all
@@ -59,6 +59,9 @@ say, so several cases are softened on purpose:
 - **Server rewrites.** Paper and Spigot rewrite some bytecode at load: renamed
   enum constants, enums that became interfaces. Those are "Needs testing", not
   errors.
+- **Spigot-only API.** Paper 26.4 removed the `spigot()` config getters
+  (`Server.Spigot.getConfig()` and friends). Plugins usually call them only when
+  they are not running on Paper, so a missing `…$Spigot` method is "Needs testing".
 - **Per-version adapters.** Multi-version plugins carry adapter packages such as
   `v1_21_R3` or `v26_1`. Only the one the server would load is checked.
 - **Code for other platforms.** Velocity, BungeeCord and Fabric code inside
@@ -88,7 +91,7 @@ npx will-it-break <plugin.jar | plugins-folder>... [--target <version>] [--json]
 
   --target, -t   Version to check against (default: newest). A prefix works
                  ("1.21" = newest 1.21.x); "all" checks every one;
-                 several: --target 1.21.4,26.3
+                 several: --target 1.21.4,26.4
   --json         Machine-readable output
   --verbose, -v  List every class involved
   --list         Show the versions this build knows
@@ -107,7 +110,12 @@ npm run site           # web page into site/dist
 ```
 
 Adding a Minecraft version: add it to `TARGETS` in `scripts/build-index.ts` and
-run `npm run build-index`.
+run `npm run build-index`. A 26.x version with no stable Paper build yet is indexed
+from its newest alpha/beta build and labelled as such in the CLI and on the page;
+run `npm run build-index -- <version>` again once a stable build is out.
+
+Supported versions: 1.20.4, 1.20.6, 1.21.1, 1.21.4, 1.21.11, 26.1.2, 26.2, 26.3 and
+26.4 (from Paper alpha build 70 until a stable build is out).
 
 ## Use of AI
 
@@ -126,3 +134,5 @@ so here it is:
 ## License
 
 MIT
+
+Made by the team behind [Voxen Engine](https://www.voxen.it), which ports plugins that will-it-break flags.

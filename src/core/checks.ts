@@ -4,7 +4,7 @@ import type { PluginJar } from './jar.js';
 
 export type Severity = 'error' | 'warning' | 'info';
 export type Code =
-  | 'MISSING_CLASS' | 'MISSING_METHOD' | 'MISSING_FIELD' | 'CLASS_KIND' | 'REWRITTEN'
+  | 'MISSING_CLASS' | 'MISSING_METHOD' | 'MISSING_FIELD' | 'CLASS_KIND' | 'REWRITTEN' | 'SPIGOT_ONLY'
   | 'NMS_VERSIONED' | 'NMS_INTERNAL' | 'REFLECTION' | 'VERSION_PARSE'
   | 'LEGACY_CALL' | 'NEWER_API' | 'ADAPTERS' | 'JAVA_VERSION' | 'API_VERSION' | 'LEGACY_PLUGIN' | 'DEPENDS' | 'NOT_A_PLUGIN' | 'PARSE_ERROR';
 
@@ -43,6 +43,8 @@ const INTERNAL = /^(?:org\/bukkit\/craftbukkit|net\/minecraft)\//;
 /** Universal jars carry code for proxies and modded servers next to the Bukkit code. */
 const OTHER_PLATFORM = /(?:^|\/)(velocity|bungee|bungeecord|waterfall|fabric|forge|neoforge|sponge|nukkit|minestom|folia)(?:\/|$)/i;
 const SERVER_API = /^(?:org\/bukkit|org\/spigotmc|io\/papermc|com\/destroystokyo)\//;
+/** Spigot-only extensions (Bukkit.spigot(), player.spigot(), …): plugins tend to call them only when not on Paper */
+const SPIGOT_EXT = /^org\/bukkit\/.+\$Spigot$/;
 
 export const parseVersion = (v: string) => v.split(/[.-]/).map(n => parseInt(n, 10)).filter(n => !Number.isNaN(n));
 
@@ -266,6 +268,8 @@ export function check(jar: PluginJar, index: ApiIndex, opts: CheckOptions = {}):
       bump(vs[0]);
       if (hist.length && !vs.length)
         legacy.push({ sym, here, text: javaSignature(owner, r.name, r.desc) });
+      else if (SPIGOT_EXT.test(owner))
+        add('warning', 'SPIGOT_ONLY', sym, `${javaSignature(owner, r.name, r.desc)} does not exist in Paper ${target}${vs.length ? ` (last seen in ${vs.at(-1)})` : ''}. It is Spigot-only API: fine if the plugin skips it on Paper, as most do, NoSuchMethodError if not.`, here);
       else missing.push({ code: 'MISSING_METHOD', sym, text: `${javaSignature(owner, r.name, r.desc)} does not exist in ${target}.`, vs, here, soft: switchMap });
     }
 

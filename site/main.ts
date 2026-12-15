@@ -2,13 +2,14 @@ import type { ApiIndex } from '../src/core/apiindex.js';
 import { readJar, type PluginJar } from '../src/core/jar.js';
 import { check, VERDICT_LABEL, type Report } from '../src/core/checks.js';
 
-interface Manifest { targets: { target: string; javaMajor: number }[]; packages: string[]; legacyClasses?: string[] }
+interface Manifest { targets: { target: string; javaMajor: number; preview?: string }[]; packages: string[]; legacyClasses?: string[] }
 interface Row { file: string; jar: PluginJar | null; error?: string; reports: Map<string, Report> }
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const drop = $('drop'), status = $('status'), results = $('results'), matrix = $<HTMLTableElement>('matrix'), detail = $('detail');
 
 let manifest: Manifest;
+const preview = (target: string) => manifest.targets.find(t => t.target === target)?.preview;
 let history: ApiIndex[] = [];
 let loading: Promise<void> | null = null;
 let rows: Row[] = [];
@@ -93,7 +94,7 @@ async function run(files: File[]) {
 function renderMatrix() {
   const targets = manifest.targets.map(t => t.target);
   const head = `<thead><tr><th class="plugin" scope="col">Plugin</th>${targets.map((t, i) =>
-    `<th scope="col"${i === targets.length - 1 ? ' class="newest"' : ''}>${t}</th>`).join('')}</tr></thead>`;
+    `<th scope="col"${i === targets.length - 1 ? ' class="newest"' : ''}>${t}${preview(t) ? ` <small title="Indexed from Paper's ${preview(t)}: no stable build yet">${preview(t)!.split(' ')[0]}</small>` : ''}</th>`).join('')}</tr></thead>`;
   const body = rows.map((r, i) => `<tr><td class="plugin">${esc(r.file)}</td>${targets.map(t =>
     `<td><button class="cell pending" data-row="${i}" data-target="${t}" aria-pressed="false" aria-label="${esc(r.file)} on ${t}: checking" ${r.jar ? '' : 'disabled'}></button></td>`).join('')}</tr>`).join('');
   matrix.innerHTML = head + `<tbody>${body}</tbody>`;
@@ -123,7 +124,7 @@ function show(i: number, target: string) {
   const api = r.plugin.apiVersion ? `api-version ${r.plugin.apiVersion}` : 'no api-version';
   detail.className = `detail ${r.verdict}`;
   detail.innerHTML = `
-    <h2>${esc(r.plugin.name ?? row.file)} ${r.plugin.version ? `<small>${esc(r.plugin.version)}</small>` : ''} on Paper ${target}</h2>
+    <h2>${esc(r.plugin.name ?? row.file)} ${r.plugin.version ? `<small>${esc(r.plugin.version)}</small>` : ''} on Paper ${target}${preview(target) ? ` <small>${preview(target)}</small>` : ''}</h2>
     <p class="verdict ${r.verdict}">${VERDICT_LABEL[r.verdict]}</p>
     <p class="meta">${[java, api, `${r.stats.classes} classes read`].filter(Boolean).join(', ')}</p>
     ${r.findings.length ? `<ul>${r.findings.map(f => `

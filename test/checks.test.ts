@@ -72,6 +72,14 @@ describe('check: broken plugin', () => {
   });
 });
 
+describe('check: Spigot-only API', () => {
+  it('softens a removed Spigot extension method to a warning, because plugins skip it on Paper', () => {
+    const r = check(jar('spigotext'), index('26.4'));
+    expect(codes(r)).toContain('warning SPIGOT_ONLY org/bukkit/Server$Spigot.getConfig()Ljava/lang/Object;');
+    expect(r.verdict).toBe('test');
+  });
+});
+
 describe('check: verdicts', () => {
   it('works when every API symbol resolves', () => {
     const r = check(jar('clean'), index('1.21.4'));

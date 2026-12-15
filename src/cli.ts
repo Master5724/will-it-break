@@ -6,7 +6,7 @@ import type { ApiIndex } from './core/apiindex.js';
 import { readJar } from './core/jar.js';
 import { check, VERDICT_LABEL, type Report } from './core/checks.js';
 
-interface Manifest { generated: string; targets: { target: string; javaMajor: number }[]; packages: string[]; legacyClasses?: string[] }
+interface Manifest { generated: string; targets: { target: string; javaMajor: number; preview?: string }[]; packages: string[]; legacyClasses?: string[] }
 
 const INDEXES = join(import.meta.dirname, '..', 'indexes');
 const HELP = `will-it-break: will your Paper/Spigot plugins break on another Minecraft version?
@@ -17,7 +17,7 @@ Usage:
 Options:
   --target, -t   Minecraft version to check against (default: newest).
                  A prefix works ("1.21" = newest 1.21.x). "all" checks every one.
-                 Several: --target 1.21.4,26.3
+                 Several: --target 1.21.4,26.4
   --json         Machine-readable output
   --verbose, -v  List every class involved, not just the first few
   --list         Show the versions this build knows
@@ -90,7 +90,7 @@ async function main() {
   const o = parseArgs(process.argv.slice(2));
   if (o.help) { console.log(HELP); return; }
   const manifest = JSON.parse(readFileSync(join(INDEXES, 'manifest.json'), 'utf8')) as Manifest;
-  if (o.list) { for (const t of manifest.targets) console.log(`${t.target}  (Java ${t.javaMajor - 44})`); return; }
+  if (o.list) { for (const t of manifest.targets) console.log(`${t.target}  (Java ${t.javaMajor - 44}${t.preview ? `, ${t.preview}` : ''})`); return; }
   if (!o.paths.length) { console.log(HELP); process.exit(1); }
 
   const targets = pickTargets(manifest, o.target);
@@ -106,6 +106,9 @@ async function main() {
   }
 
   const breaks = results.some(r => r.reports.some(x => x.verdict === 'breaks'));
+  if (!o.json)
+    for (const t of manifest.targets.filter(m => m.preview && targets.includes(m.target)))
+      console.log(paint('2', `${t.target} is indexed from Paper's ${t.preview}: no stable build yet, its API can still change.`));
   if (o.json) {
     console.log(JSON.stringify(results.map(r => ({ file: basename(r.file), reports: r.reports })), null, 2));
   } else if (targets.length === 1) {
