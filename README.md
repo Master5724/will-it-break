@@ -134,5 +134,3 @@ so here it is:
 ## License
 
 MIT
-
-Made by the team behind [Voxen Engine](https://www.voxen.it), which ports plugins that will-it-break flags.
