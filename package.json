@@ -1,6 +1,6 @@
 {
   "name": "will-it-break",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Will your Minecraft plugin break on the next Paper version? Static check of a plugin jar against the real Paper API.",
   "scripts": {
     "test": "vitest run",
